@@ -15,6 +15,8 @@ from buymafinder.shops.antonia import AntoniaAdapter
 from buymafinder.shops.base import ShopAdapter
 from buymafinder.shops.eleonora import EleonoraAdapter
 from buymafinder.shops.flannels import FlannelsAdapter
+from buymafinder.shops.labelsfashion import LabelsFashionAdapter
+from buymafinder.shops.lncc import LNCCAdapter
 from buymafinder.shops.thedoublef import TheDoubleFAdapter
 
 
@@ -72,6 +74,14 @@ def main() -> int:
             max_links_per_source=per_source_link_cap,
         ),
         "thedoublef": TheDoubleFAdapter(
+            max_pages_per_source=args.max_pages,
+            max_links_per_source=per_source_link_cap,
+        ),
+        "labelsfashion": LabelsFashionAdapter(
+            max_pages_per_source=args.max_pages,
+            max_links_per_source=per_source_link_cap,
+        ),
+        "lncc": LNCCAdapter(
             max_pages_per_source=args.max_pages,
             max_links_per_source=per_source_link_cap,
         ),

@@ -71,7 +71,7 @@ def test_builds_product_specific_settings_without_guessing_color() -> None:
     assert settings.listing_price_jpy == 30000
     assert "仕入先URL: https://eleonorabonucci.com/en/product/123" in settings.private_memo
     assert "10.33%" in settings.private_memo
-    assert "100% コットン" in settings.japanese_description
+    assert "コットン100%" in settings.japanese_description
 
 
 @pytest.mark.parametrize(

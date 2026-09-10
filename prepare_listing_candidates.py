@@ -6,6 +6,7 @@ from pathlib import Path
 from buymafinder.core.listing_config import load_listing_settings
 from buymafinder.services.candidate_listing_preparer import (
     load_approved_candidate_rows,
+    load_category_overrides,
     load_color_overrides,
     load_description_translations,
     load_target_overrides,
@@ -42,6 +43,12 @@ def main() -> int:
         default=Path("output/target_overrides.json"),
         help="SKU -> \"men\"/\"women\" manual overrides; used in place of the source collection's gender",
     )
+    parser.add_argument(
+        "--category-overrides",
+        type=Path,
+        default=Path("output/category_overrides.json"),
+        help="SKU -> [product_type, [category, ...]] manual overrides; used in place of the keyword-matched category",
+    )
     args = parser.parse_args()
 
     rows = load_approved_candidate_rows(args.candidates_csv, approve_all=args.approve_all)
@@ -50,6 +57,7 @@ def main() -> int:
     translations = load_description_translations(args.translations)
     color_overrides = load_color_overrides(args.color_overrides)
     target_overrides = load_target_overrides(args.target_overrides)
+    category_overrides = load_category_overrides(args.category_overrides)
     folders = prepare_candidate_packages(
         products,
         rows,
@@ -59,6 +67,7 @@ def main() -> int:
         description_translations=translations,
         color_overrides=color_overrides,
         target_overrides=target_overrides,
+        category_overrides=category_overrides,
     )
     write_package_queue(folders, args.queue)
     print(f"Prepared {len(folders)} candidate packages and queue: {args.queue}")

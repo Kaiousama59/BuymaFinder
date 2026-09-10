@@ -46,7 +46,7 @@ def test_reference_size_uses_buyma_boundary_labels(source: str, expected: str) -
 
 @pytest.mark.parametrize(
     ("source", "expected"),
-    [("38", "XS以下"), ("40", "S"), ("42", "M"), ("44", "L"), ("46", "XL以上"), ("48", "XL以上")],
+    [("36", "XS以下"), ("38", "S"), ("40", "M"), ("42", "L"), ("44", "XL以上"), ("46", "XL以上")],
 )
 def test_reference_size_maps_italian_clothing_sizes(source: str, expected: str) -> None:
     assert _reference_size_label(source, ["レディースファッション", "トップス"]) == expected

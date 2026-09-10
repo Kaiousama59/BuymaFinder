@@ -8,12 +8,14 @@ from typing import Any
 from buymafinder.core.pricing_models import PricingSettings
 
 
-SUPPORTED_CURRENCIES = frozenset({"EUR", "USD", "GBP"})
-# EUR must always be configured (the original single-shop assumption). USD and
-# GBP are validated when present but are optional: a source that never shows
-# those currencies shouldn't be forced to configure a rate for them, and a
-# product priced in a currency that isn't configured is marked
+SUPPORTED_CURRENCIES = frozenset({"EUR", "USD", "GBP", "JPY"})
+# EUR must always be configured (the original single-shop assumption). USD,
+# GBP, and JPY are validated when present but are optional: a source that
+# never shows those currencies shouldn't be forced to configure a rate for
+# them, and a product priced in a currency that isn't configured is marked
 # "unsupported_currency" per-product rather than failing the whole run.
+# JPY's own rate is fixed at 1.0 (ln-cc.com already prices in JPY directly,
+# so no currency conversion is needed — see config/pricing.json).
 REQUIRED_CURRENCIES = frozenset({"EUR"})
 REQUIRED_GLOBAL_KEYS = (
     "exchange_rates.EUR",

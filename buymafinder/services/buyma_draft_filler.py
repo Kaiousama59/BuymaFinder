@@ -16,6 +16,7 @@ from buymafinder.core.models import SizeStock, Source
 from buymafinder.shops.antonia import parse_product_detail_html as _parse_antonia_product_detail_html
 from buymafinder.shops.eleonora import parse_product_detail_html as _parse_eleonora_product_detail_html
 from buymafinder.shops.flannels import parse_product_detail_html as _parse_flannels_product_detail_html
+from buymafinder.shops.labelsfashion import parse_product_detail_html as _parse_labelsfashion_product_detail_html
 from buymafinder.shops.thedoublef import parse_product_detail_html as _parse_thedoublef_product_detail_html
 
 
@@ -34,6 +35,8 @@ _SUPPLIER_REGISTRY: dict[str, tuple[str, Callable[..., object], str]] = {
     "www.flannels.com": ("flannels", _parse_flannels_product_detail_html, "body"),
     "thedoublef.com": ("thedoublef", _parse_thedoublef_product_detail_html, "product-main"),
     "www.thedoublef.com": ("thedoublef", _parse_thedoublef_product_detail_html, "product-main"),
+    "labelsfashion.com": ("labelsfashion", _parse_labelsfashion_product_detail_html, "body"),
+    "www.labelsfashion.com": ("labelsfashion", _parse_labelsfashion_product_detail_html, "body"),
 }
 
 
@@ -67,6 +70,22 @@ def load_listing_package(folder: Path) -> dict:
         if not image.is_file():
             raise BuymaDraftError(f"Listing image is missing: {image}")
     return payload
+
+
+# IMPORTANT: "入力内容を保存する" looks like a third draft-save label but is
+# NOT one — confirmed live the hard way: clicking it on a draft's /edit page
+# actually completed/published the listing (moved it from draft status to
+# 出品中/on-sale), not saved it as a draft. Do not add it here. The two
+# labels below are the only ones confirmed to be plain draft-saves.
+_SAVE_BUTTON_NAMES = ("下書き保存する", "下書き保存")
+
+
+def _find_save_button(page: Page) -> Locator:
+    for name in _SAVE_BUTTON_NAMES:
+        button = page.get_by_role("button", name=name, exact=True)
+        if button.count() > 0:
+            return button
+    raise BuymaDraftError("The draft-save button was not found; nothing was submitted")
 
 
 def assert_safe_buyma_page(page: Page) -> None:
@@ -104,11 +123,7 @@ def edit_buyma_draft_title(page: Page, draft_id: str, new_title: str) -> None:
     _dismiss_blocking_overlays(page)
     _fill_near(page, "商品名", "input", new_title)
     assert_safe_buyma_draft_edit_page(page, draft_id)
-    button = page.get_by_role("button", name="下書き保存する", exact=True)
-    if button.count() == 0:
-        button = page.get_by_role("button", name="下書き保存", exact=True)
-    if button.count() == 0:
-        raise BuymaDraftError("The draft-save button was not found; nothing was submitted")
+    button = _find_save_button(page)
     # The save button's own on-page state never changes on failure (no
     # visible error banner, no URL change either way) — confirmed live that
     # a rejected save (e.g. BUYMA's own title-length validation) only shows
@@ -143,11 +158,7 @@ def edit_buyma_draft_description(page: Page, draft_id: str, new_description: str
     _dismiss_blocking_overlays(page)
     _fill_near(page, "商品コメント", "textarea", new_description)
     assert_safe_buyma_draft_edit_page(page, draft_id)
-    button = page.get_by_role("button", name="下書き保存する", exact=True)
-    if button.count() == 0:
-        button = page.get_by_role("button", name="下書き保存", exact=True)
-    if button.count() == 0:
-        raise BuymaDraftError("The draft-save button was not found; nothing was submitted")
+    button = _find_save_button(page)
     with page.expect_response(
         lambda response: response.url.endswith(f"/rorapi/sell/products/{draft_id}") and response.request.method == "PUT",
         timeout=20_000,
@@ -179,11 +190,7 @@ def edit_buyma_draft_category(page: Page, draft_id: str, category_path: list[str
     _dismiss_blocking_overlays(page)
     _select_category(page, category_path)
     assert_safe_buyma_draft_edit_page(page, draft_id)
-    button = page.get_by_role("button", name="下書き保存する", exact=True)
-    if button.count() == 0:
-        button = page.get_by_role("button", name="下書き保存", exact=True)
-    if button.count() == 0:
-        raise BuymaDraftError("The draft-save button was not found; nothing was submitted")
+    button = _find_save_button(page)
     with page.expect_response(
         lambda response: response.url.endswith(f"/rorapi/sell/products/{draft_id}") and response.request.method == "PUT",
         timeout=20_000,
@@ -215,11 +222,7 @@ def edit_buyma_draft_color(page: Page, draft_id: str, color_family: str, color_n
     _dismiss_blocking_overlays(page)
     _select_color(page, color_family, color_name)
     assert_safe_buyma_draft_edit_page(page, draft_id)
-    button = page.get_by_role("button", name="下書き保存する", exact=True)
-    if button.count() == 0:
-        button = page.get_by_role("button", name="下書き保存", exact=True)
-    if button.count() == 0:
-        raise BuymaDraftError("The draft-save button was not found; nothing was submitted")
+    button = _find_save_button(page)
     with page.expect_response(
         lambda response: response.url.endswith(f"/rorapi/sell/products/{draft_id}") and response.request.method == "PUT",
         timeout=20_000,
@@ -287,11 +290,7 @@ def edit_buyma_draft_images(page: Page, draft_id: str, image_paths: list[str], *
     # relied on elsewhere in this form).
     page.wait_for_timeout(1500 * len(image_paths))
     assert_safe_buyma_draft_edit_page(page, draft_id)
-    button = page.get_by_role("button", name="下書き保存する", exact=True)
-    if button.count() == 0:
-        button = page.get_by_role("button", name="下書き保存", exact=True)
-    if button.count() == 0:
-        raise BuymaDraftError("The draft-save button was not found; nothing was submitted")
+    button = _find_save_button(page)
     with page.expect_response(
         lambda response: response.url.endswith(f"/rorapi/sell/products/{draft_id}") and response.request.method == "PUT",
         timeout=20_000,
@@ -339,11 +338,7 @@ def edit_buyma_draft_stock(
         on_hand_quantity=on_hand_quantity,
     )
     assert_safe_buyma_draft_edit_page(page, draft_id)
-    button = page.get_by_role("button", name="下書き保存する", exact=True)
-    if button.count() == 0:
-        button = page.get_by_role("button", name="下書き保存", exact=True)
-    if button.count() == 0:
-        raise BuymaDraftError("The draft-save button was not found; nothing was submitted")
+    button = _find_save_button(page)
     with page.expect_response(
         lambda response: response.url.endswith(f"/rorapi/sell/products/{draft_id}") and response.request.method == "PUT",
         timeout=20_000,
@@ -457,14 +452,17 @@ def fill_buyma_draft(
 
     if save_draft:
         assert_safe_buyma_page(page)
-        button = page.get_by_role("button", name="下書き保存する", exact=True)
-        if button.count() == 0:
-            button = page.get_by_role("button", name="下書き保存", exact=True)
-        if button.count() == 0:
-            raise BuymaDraftError("The draft-save button was not found; nothing was submitted")
+        button = _find_save_button(page)
         button.first.click()
         try:
-            page.wait_for_url(re.compile(r"/my/sell/\d+/edit"), timeout=15_000)
+            # 30s rather than the original 15s: confirmed live that items
+            # needing many slow per-size "reference size unavailable"
+            # fallback searches (e.g. shoes with several EU half-sizes like
+            # "36½", none of which match BUYMA's own whole-size reference
+            # list) leave the page under enough residual load that the save
+            # click's navigation consistently missed the shorter deadline,
+            # even though the click itself was never rejected.
+            page.wait_for_url(re.compile(r"/my/sell/\d+/edit"), timeout=30_000)
         except PlaywrightTimeoutError as error:
             # Confirmed live: the save button can silently no-op and leave
             # the page on /my/sell/new instead of navigating to the new
@@ -482,7 +480,25 @@ def _refresh_source_stock(context: BrowserContext, payload: dict, *, size_variat
     parsed = urlsplit(source_url)
     supplier = _SUPPLIER_REGISTRY.get(parsed.netloc) if parsed.scheme == "https" else None
     if supplier is None:
-        raise BuymaDraftError(f"Live stock refresh is not supported for this supplier URL: {source_url}")
+        # ln-cc.com (and any other future supplier not yet in
+        # _SUPPLIER_REGISTRY) has no live-refresh support wired up here —
+        # in ln-cc.com's case specifically, its size list only renders after
+        # clicking a "選択 サイズ" flyout button (see buymafinder/shops/
+        # lncc.py), which this static page.content()-based refresh can't
+        # trigger. Rather than hard-failing the whole batch (confirmed live:
+        # this previously aborted fill_buyma_drafts.py outright on the very
+        # first ln-cc.com item), fall back to the size/stock already
+        # recorded at collection time — it's only stale by however long ago
+        # this batch's own collection run was, not indefinitely stale.
+        logging.warning(
+            "Live stock refresh is not supported for %s; using size/stock recorded at collection time",
+            source_url,
+        )
+        source_sizes = payload.get("source_sizes") or []
+        source_size_stock = payload.get("source_size_stock") or {}
+        if not source_sizes:
+            return [SizeStock(size="FREE", in_stock=True)]
+        return [SizeStock(size=size, in_stock=bool(source_size_stock.get(size, False))) for size in source_sizes]
     shop_code, parse_detail_html, ready_selector = supplier
     source = Source(
         shop_code=shop_code,
@@ -587,6 +603,17 @@ def _upload_images(page: Page, images: list[str]) -> None:
     if upload.count() == 0:
         raise BuymaDraftError("BUYMA image upload input was not found")
     upload.set_input_files(images)
+    # Each image uploads to BUYMA's own storage individually once selected,
+    # with no single network response signaling when every one has
+    # finished (same rationale as edit_buyma_draft_images()'s identical
+    # wait) — without this, the code used to race ahead to fill the rest
+    # of the form and save before slow uploads finished, silently dropping
+    # them. Confirmed live (2026-08-02): a package with four ~4000x5500
+    # source photos (3.6-7MB each) saved with only 1 of 4 real product
+    # photos attached; deleting and recreating the exact same draft
+    # reproduced the identical drop, which pointed at a race rather than a
+    # one-off network blip.
+    page.wait_for_timeout(1500 * len(images))
 
 
 def _select_category(page: Page, path: list[str]) -> None:
@@ -658,8 +685,36 @@ def _select_brand(page: Page, brand: str) -> None:
             _safe_click(page, candidate)
             return
     # BUYMA often renders the registered Japanese name together with the
-    # Latin brand name, so an exact text match is unavailable. The first
-    # autocomplete result is selected only after searching the full brand.
+    # Latin brand name (e.g. "MiuMiu(ミュウミュウ)" for a stored "Miu Miu"),
+    # so an exact text match is unavailable. Confirmed live (2026-08-01):
+    # the previous fallback here — pressing ArrowDown then Enter on the
+    # text input — does NOT select the highlighted suggestion; it just
+    # keeps the raw typed text, which BUYMA then saves as an unregistered
+    # free-text brand name (i.e. no real brand attached at all, silently,
+    # despite a 200 OK save response). Clicking the suggestion element
+    # itself (matched by its own name with spaces stripped, since BUYMA's
+    # registered name is unspaced) is the reliable way to attach a real
+    # brand_id.
+    option = page.locator(".bmm-c-suggest__option--selectable").filter(
+        has_text=re.compile(rf"^{re.escape(brand.replace(' ', ''))}", re.IGNORECASE)
+    )
+    try:
+        # The 1200ms wait above is not always enough for BUYMA's brand
+        # search API to respond (confirmed live: a batch run against 62
+        # "Miu Miu" drafts silently fell through to the broken raw-text
+        # fallback below on every single one, because the suggestion
+        # hadn't rendered yet at the 1200ms mark even though it reliably
+        # appears within ~2s in manual testing) — wait for the option
+        # itself rather than trusting a fixed delay.
+        option.first.wait_for(state="visible", timeout=4000)
+        option.first.click()
+        page.wait_for_timeout(500)
+        return
+    except PlaywrightTimeoutError:
+        pass
+    # Last-resort fallback for the rare case the suggestion isn't found at
+    # all (kept from the original behavior rather than leaving the field
+    # untouched).
     field.press("ArrowDown")
     field.press("Enter")
     page.wait_for_timeout(500)
@@ -873,11 +928,24 @@ _LEADING_NUMBER = re.compile(r"^(\d+(?:\.\d+)?)")
 # entries — see the XL/XXL/XXXL and XXS/XS collapses below), so these
 # thresholds collapse the finer _WAIST_SIZE_REFERENCE_TABLE scale to match.
 _WAIST_INCHES = re.compile(r"^(\d{2})W$")
+# IT/EU/FR/DE all share the same continental numeric sizing scale used by
+# the conversion tables below; matched with an optional separator (space
+# and/or hyphen, in either order) since ln-cc.com spells every size as
+# "{REGION} - {number}" (e.g. "EU - 40") rather than the no-separator
+# "IT38" style other sources use.
+_CONTINENTAL_SIZE_PREFIX = re.compile(r"^(?:IT|EU|FR|DE)\s*-?\s*")
 _WAIST_SIZE_TABLE = ((25, "XS以下"), (27, "S"), (29, "M"), (31, "L"))
 _WAIST_SIZE_CEILING = "XL以上"
 
 
 def _reference_size_label(source_size: str, category_path: list[str] | None = None) -> str:
+    # BUYMA's 参考日本サイズ dropdown has no clothing-scale options at all
+    # for headwear (confirmed live: a 帽子/キャップ category's reference
+    # dropdown offers only "指定なし", no S/M/L) — a hat's own S/M/L head-
+    # circumference sizing isn't the same scale, so even a letter-size
+    # source value like "S" fails to match any real option here.
+    if category_path and "帽子" in " / ".join(category_path):
+        return "指定なし"
     normalized = source_size.strip().upper()
     # Some sites (e.g. flannels.com) spell sizes out in full ("Xsmall",
     # "Medium") instead of using the usual XS/S/M/L abbreviations.
@@ -909,16 +977,49 @@ def _reference_size_label(source_size: str, category_path: list[str] | None = No
         return "XL以上"
     if normalized in {"XXS", "XS"}:
         return "XS以下"
-    # Source sizes are typically "IT"-prefixed (e.g. "IT38"); strip it before
-    # testing for a numeric IT/EU size so the conversion below actually runs.
-    numeric_text = normalized[2:] if normalized.startswith("IT") else normalized
+    # Source sizes are typically "IT"-prefixed with no separator (e.g.
+    # "IT38"); ln-cc.com instead prefixes EVERY size with its own region
+    # code and a spaced hyphen (e.g. "EU - 40", "IT - 42", "FR - 40",
+    # "DE - 38") — confirmed live this silently broke the numeric parse
+    # below for every single ln-cc.com size with variation (float("- 40")
+    # raises ValueError because of the internal space, so every size fell
+    # through to `return normalized`, i.e. an unparseable string that can
+    # never match a reference-size option, leaving 参考日本サイズ blank on
+    # every draft). IT/EU/FR/DE all share the same continental numeric
+    # scale already handled below, so any of those prefixes (with or
+    # without a separator) is stripped the same way; UK/US use a different
+    # scale entirely and are deliberately left alone (falls through to
+    # 指定なし, same as before) rather than risk mismapping them.
+    prefix_match = _CONTINENTAL_SIZE_PREFIX.match(normalized)
+    had_continental_prefix = prefix_match is not None
+    prefix_word = prefix_match.group(0).strip(" -") if prefix_match else ""
+    numeric_text = _CONTINENTAL_SIZE_PREFIX.sub("", normalized)
     try:
         italian_size = float(numeric_text)
     except ValueError:
-        return normalized
+        # A bare "S"/"M"/"L" already resolved by the letter_match branch
+        # above is itself a real BUYMA reference-size option — falling
+        # through to here is how it reaches this function's return value.
+        if normalized in {"S", "M", "L"}:
+            return normalized
+        # Anything else is genuinely unparseable (e.g. a bare "U"/"FREE
+        # SIZE" one-size marker, or a UK/US size deliberately left
+        # unhandled above): that raw text is never a real reference-size
+        # dropdown option, so returning it verbatim (as this used to do
+        # for every non-letter case too) isn't a harmless no-op — a caller
+        # that trusts this as a selectable label will throw trying to
+        # select a nonexistent option (confirmed live: a standalone
+        # reference-size sweep crashed with "BUYMA option did not appear:
+        # U"/"FREE SIZE" before this distinction was added).
+        return "指定なし"
     is_men = bool(category_path) and category_path[0] == "メンズファッション"
     category = " / ".join(category_path or [])
-    if any(term in category for term in ("靴", "シューズ", "ブーツ")):
+    # "靴下・ソックス" (socks) contains "靴" as a bare substring even though
+    # socks are legwear, not footwear — confirmed live: a men's socks
+    # category with plain numbered sizes ("1"/"2"/"3") was being routed
+    # through the shoe cm-conversion table, producing a nonsensical
+    # "23cm以下" for every one of those numbers.
+    if any(term in category for term in ("靴", "シューズ", "ブーツ")) and "靴下" not in category:
         return _shoe_size_to_cm_label(italian_size, is_men=is_men)
     if not italian_size.is_integer():
         return "指定なし"
@@ -927,35 +1028,74 @@ def _reference_size_label(source_size: str, category_path: list[str] | None = No
     # a "W" suffix (e.g. flannels.com's plain "30", "32") is a waist size in
     # inches, not an IT/EU dress size — those categories don't use the
     # 34-66 IT scale at all, so route it through the same waist table.
-    if any(term in category for term in ("デニム", "ジーパン", "パンツ", "ショートパンツ")) and 22 <= whole_size <= 40:
+    # Excludes anything that had an explicit IT/EU/FR/DE prefix (confirmed
+    # live: ln-cc.com always prefixes even its denim sizes, e.g. "IT - 38"/
+    # "IT - 40", which are continental dress sizes exactly like every other
+    # ln-cc.com clothing size — not a waist measurement that happens to
+    # share the same 22-40 numeric range — so those must skip this branch
+    # entirely rather than being misread as a 38/40-inch waist).
+    if (
+        not had_continental_prefix
+        and any(term in category for term in ("デニム", "ジーパン", "パンツ", "ショートパンツ"))
+        and 22 <= whole_size <= 40
+    ):
         for threshold, label in _WAIST_SIZE_TABLE:
             if whole_size <= threshold:
                 return label
         return _WAIST_SIZE_CEILING
+    # French and German dress sizes use a smaller number than Italian/EU
+    # for the same body: published bust-based formulas are Italian =
+    # bust÷2, French = bust÷2−4, German = bust÷2−6 (e.g. the same body is
+    # FR34 = DE32 = IT38, and FR40 = DE38 = IT44) — confirmed against
+    # multiple published conversion tables. The brackets below were
+    # calibrated (and live-validated, see the women's comment further
+    # down) against the Italian/EU scale, so a bare "FR 34"/"DE 34" must
+    # first be converted to its Italian-equivalent number or it lands two
+    # to three tiers too small (confirmed live: "FR 34" was showing as
+    # XS以下, but FR34 is IT38, which these already-validated boundaries
+    # put at S). Shoe sizing above already returned before this point and
+    # is deliberately unaffected — footwear uses the same Paris-point
+    # numbering across IT/EU/FR, with no such offset.
+    dress_size = whole_size
+    if prefix_word == "FR":
+        dress_size = whole_size + 4
+    elif prefix_word == "DE":
+        dress_size = whole_size + 6
     if is_men:
         # Standard menswear IT -> JP reference (brands vary; shown as 参考 only):
         # IT44 and below = XS, IT46 = S, IT48 = M, IT50 = L, IT52 and above = XL.
-        if 40 <= whole_size <= 66 and whole_size % 2 == 0:
-            if whole_size <= 44:
+        # Bracketed by range rather than requiring an exact even value: some
+        # sites give odd half-sizes (e.g. a shirt's collar-driven "IT 41"
+        # alongside its "IT 40"), which used to fall through this branch
+        # entirely to 指定なし even though 41 sits squarely in the same
+        # "44 and below" tier as the neighboring even sizes.
+        if 40 <= dress_size <= 66:
+            if dress_size <= 44:
                 return "XS以下"
-            if whole_size == 46:
+            if dress_size <= 46:
                 return "S"
-            if whole_size == 48:
+            if dress_size <= 48:
                 return "M"
-            if whole_size == 50:
+            if dress_size <= 50:
                 return "L"
             return "XL以上"
         return "指定なし"
     # Standard womenswear IT -> JP reference (brands vary; shown as 参考 only):
-    # IT38 and below = XS, IT40 = S, IT42 = M, IT44 = L, IT46 and above = XL.
-    if 34 <= whole_size <= 60 and whole_size % 2 == 0:
-        if whole_size <= 38:
+    # IT36 and below = XS, IT38 = S, IT40 = M, IT42 = L, IT44 and above = XL —
+    # matches the standard EU/IT ready-to-wear chart (confirmed live: a
+    # buyer flagged IT38 showing as XS以下 on a Vivienne Westwood shirt,
+    # which is one full size too small; the previous boundaries here had
+    # every tier shifted down by one IT size with no cited source).
+    # Bracketed by range (not exact even value) for the same odd-size reason
+    # as the menswear branch above.
+    if 34 <= dress_size <= 60:
+        if dress_size <= 36:
             return "XS以下"
-        if whole_size == 40:
+        if dress_size <= 38:
             return "S"
-        if whole_size == 42:
+        if dress_size <= 40:
             return "M"
-        if whole_size == 44:
+        if dress_size <= 42:
             return "L"
         return "XL以上"
     # Designer numeric sizing (0-4, used by e.g. Zimmermann in place of IT/EU
