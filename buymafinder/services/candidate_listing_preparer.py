@@ -102,7 +102,10 @@ _PRODUCT_RULES = (
     # BUYMA's own catch-all category-leaf name (still used correctly in the
     # category path below) and reads awkwardly if it leaks into the
     # generated title/description text.
-    (("BOOT",), "ブーツ", _w("ブーツ", "ブーツその他"), _m("靴・ブーツ・サンダル", "ブーツ")),
+    # "STIVALE"/"STIVALI" is Italian for boot(s) (confirmed live: "Stivali
+    # In Pelle - Sneakwaders" had no English boot keyword and fell through
+    # to the generic LEATHER catch-all).
+    (("BOOT", "STIVALE", "STIVALI"), "ブーツ", _w("ブーツ", "ブーツその他"), _m("靴・ブーツ・サンダル", "ブーツ")),
     # Bare "OXFORD" deliberately excluded: it's a common cotton-weave fabric
     # name ("Oxford cotton" shirting), not just a shoe style, and a plain
     # substring match would misclassify a shirt as Oxford shoes (confirmed
@@ -170,7 +173,10 @@ _PRODUCT_RULES = (
     # "CARD CASE"/"CREDIT CARD CASE" is the same item as "CARD HOLDER"
     # (confirmed live: "Intrecciato Credit Card Case" had no other
     # recognized keyword and fell through to the generic LEATHER catch-all).
-    (("CARD HOLDER", "CARDHOLDER", "CARD CASE", "CREDIT CARD CASE"), "カードケース・名刺入れ", _w("財布・小物", "カードケース・名刺入れ"), _m("財布・雑貨", "カードケース・名刺入れ")),
+    # "DOCUMENT CASE" is the same item as "CARD HOLDER" (confirmed live:
+    # "Small Intrecciato Black Leather Document Case" had no other
+    # recognized keyword and fell through to the generic LEATHER catch-all).
+    (("CARD HOLDER", "CARDHOLDER", "CARD CASE", "CREDIT CARD CASE", "DOCUMENT CASE"), "カードケース・名刺入れ", _w("財布・小物", "カードケース・名刺入れ"), _m("財布・雑貨", "カードケース・名刺入れ")),
     # Checked before the generic LEATHER rule below, same reasoning as the
     # other small-leather-goods rules above: a "Tablet Holder in Black Grain
     # de Poudre Leather"'s own material text would otherwise false-match as
@@ -243,7 +249,10 @@ _PRODUCT_RULES = (
     # pieces uses the plural form (confirmed live: "Pantaloni - Drawstring
     # Long"/"Pantaloni - Tecuatl Track Pant" both fell through to LEATHER).
     (("TROUSER", "PANTS", "PANTALONE", "PANTALONI"), "パンツ", _w("ボトムス", "パンツ"), _m("パンツ・ボトムス", "パンツ・ボトムスその他")),
-    (("SKIRT", "GONNA"), "スカート", _w("ボトムス", "スカート"), None),
+    # "MINISKIRT" (fused, no space) doesn't match the bare "SKIRT" word-
+    # boundary regex (confirmed live: several "[Color] [Fabric] Miniskirt"
+    # names had no other recognized keyword and were skipped entirely).
+    (("SKIRT", "GONNA", "MINISKIRT"), "スカート", _w("ボトムス", "スカート"), None),
     # Also checked before the generic LEATHER rule below, same reasoning as
     # the belt/trousers rules above: a "Cassandre Leather Cord Bracelet"'s
     # own material text would otherwise false-match as a leather jacket
@@ -278,8 +287,9 @@ _PRODUCT_RULES = (
     # more precise category), routed to BUYMA's own generic shoes-catch-all
     # leaf on each gender tree (confirmed live against the category picker).
     (("SHOE",), "シューズ", _w("靴・シューズ", "シューズ・サンダルその他"), _m("靴・ブーツ・サンダル", "靴・ブーツ・サンダルその他")),
-    # Moved ahead of the generic LEATHER rule immediately below (must still
-    # stay before the SWEATER/MAGLIA/PULLOVER/JUMPER rule further down: some
+    # Moved ahead of the generic LEATHER rule (now near the very end, same
+    # place as SCARF below) (must still stay before the SWEATER/MAGLIA/
+    # PULLOVER/JUMPER rule further down: some
     # sites name a hooded sweatshirt e.g. "Hoodie Sweater", confirmed live
     # on Stone Island, which would otherwise match the bare "SWEATER"
     # keyword and lose the hood) — confirmed live: a Loewe "Relaxed-Fit
@@ -287,14 +297,14 @@ _PRODUCT_RULES = (
     # because "LEATHER" (describing only the drawstring cord) was checked
     # before this rule ever got a chance to match "Hoodie".
     (("HOODIE", "FELPA CON CAPPUCCIO"), "パーカー", _w("トップス", "パーカー・フーディ"), _m("トップス", "パーカー・フーディ")),
-    # Also moved ahead of the generic LEATHER/BIKER rule immediately below,
-    # same rationale as HOODIE above: confirmed live a Rick Owens "Woven
+    # Also moved ahead of the generic LEATHER/BIKER rule (now near the very
+    # end, same place as SCARF below), same rationale as HOODIE above:
+    # confirmed live a Rick Owens "Woven
     # Coat - Sail Biker Coat" in plain polyester (no leather at all) was
     # misclassified as a leather jacket purely because "Biker" was checked
     # before the product's own explicit, repeated "Coat" naming.
     (("TRENCH",), "トレンチコート", _w("アウター", "トレンチコート"), _m("アウター・ジャケット", "トレンチコート")),
     (("CABAN", "COAT", "PARKA"), "コート", _w("アウター", "コート"), _m("アウター・ジャケット", "ピーコート")),
-    (("BIKER", "PELLE", "LEATHER"), "レザージャケット", _w("アウター", "レザージャケット・コート"), _m("アウター・ジャケット", "レザージャケット")),
     (("SHEARLING",), "ムートンコート", _w("アウター", "ムートン・ファーコート"), _m("アウター・ジャケット", "アウターその他")),
     (("PIUMINO SMANICATO", "GILET", "PUFFER VEST"), "ダウンベスト", _w("アウター", "ダウンベスト"), _m("アウター・ジャケット", "ダウンベスト")),
     # Bare "VEST" (a plain knit/wool vest, not a down-filled one) is checked
@@ -363,6 +373,11 @@ _PRODUCT_RULES = (
     # ソックス leaf (confirmed live); women's tree has no equivalent at all,
     # so left unmapped there rather than guessing a wrong leaf.
     (("SOCKS", "CALZINI"), "ソックス", None, _m("ファッション雑貨・小物", "靴下・ソックス")),
+    # "GUANTI" is Italian for gloves (confirmed live: "Guanti In Pelle -
+    # Flared Gloves" had no other recognized keyword and fell through to
+    # the generic LEATHER catch-all). Category path reused from the
+    # already-confirmed LN-CC 手袋 mapping below.
+    (("GLOVE", "GUANTI"), "手袋", _w("ファッション雑貨・小物", "手袋"), _m("ファッション雑貨・小物", "手袋")),
     (("MANTELLA", "CAPE", "PONCHO"), "ケープ", _w("アウター", "ポンチョ・ケープ"), None),
     (("EARRING",), "ピアス", _w("アクセサリー", "ピアス"), None),
     (("SUNGLASSES", "OCCHIALI DA SOLE"), "サングラス", _w("アイウェア", "サングラス"), _m("アイウェア", "サングラス")),
@@ -375,7 +390,10 @@ _PRODUCT_RULES = (
     (("POLO",), "ポロシャツ", _w("トップス", "ポロシャツ"), _m("トップス", "ポロシャツ")),
     (("FELPA", "SWEATSHIRT"), "スウェット", _w("トップス", "スウェット・トレーナー"), _m("トップス", "スウェット・トレーナー")),
     (("T-SHIRT",), "Tシャツ", _w("トップス", "Tシャツ・カットソー"), _m("トップス", "Tシャツ・カットソー")),
-    (("CAMICIA", "CAMICETTA", "BLUSA", "SHIRT"), "シャツ", _w("トップス", "ブラウス・シャツ"), _m("トップス", "シャツ")),
+    # "BLOUSE" is the English equivalent of "BLUSA" (confirmed live: several
+    # "[Color] blouse with [detail]" names had no other recognized keyword
+    # and were skipped despite BLUSA already being covered).
+    (("CAMICIA", "CAMICETTA", "BLUSA", "BLOUSE", "SHIRT"), "シャツ", _w("トップス", "ブラウス・シャツ"), _m("トップス", "シャツ")),
     # Checked before the generic TOP rule below, which would otherwise match
     # "tank top" on its "TOP" substring alone and misclassify it into the
     # トップスその他 catch-all instead of BUYMA's own dedicated タンクトップ
@@ -383,6 +401,22 @@ _PRODUCT_RULES = (
     # label "タンクトップ" on both the women's and men's trees).
     (("TANK TOP", "TANK"), "タンクトップ", _w("トップス", "タンクトップ"), _m("トップス", "タンクトップ")),
     (("TOP",), "トップス", _w("トップス", "トップスその他"), _m("トップス", "トップスその他")),
+    # "LEATHER"/"PELLE"/"BIKER" describing the MATERIAL (not phrased as its
+    # own "leather jacket"/"biker jacket" - those already match the JACKET
+    # rule above on the word "jacket" itself) is a paired material/style
+    # detail on an otherwise ordinary garment, not the product itself -
+    # same rationale as SCARF below. Originally checked right after
+    # TRENCH/CABAN/COAT/PARKA, which meant ANY product merely mentioning
+    # leather anywhere in its name - a shirt, a vest, an overshirt, gloves,
+    # boots, a document case - lost its own correct, far more specific
+    # category to this one purely because it ran first (confirmed live on
+    # "White leather shirt", "Brown faux leather zip-up vest", "Black
+    # leather overshirt", "Guanti In Pelle - Flared Gloves", "Stivali In
+    # Pelle - Sneakwaders", "Small Intrecciato black leather document
+    # case" - all silently became レザージャケット). A genuine leather
+    # jacket/coat with no other specific keyword still falls through all
+    # the way here and gets this category, same as before.
+    (("BIKER", "PELLE", "LEATHER"), "レザージャケット", _w("アウター", "レザージャケット・コート"), _m("アウター・ジャケット", "レザージャケット")),
     # "SCARF" — women's ファッション雑貨・小物 tree has a dedicated スカーフ
     # leaf; men's tree has no separate "scarf" (only マフラー/ストール, which
     # are already their own distinct accessory types), so men falls back to
