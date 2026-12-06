@@ -1034,10 +1034,20 @@ def _reference_size_label(source_size: str, category_path: list[str] | None = No
     # ln-cc.com clothing size — not a waist measurement that happens to
     # share the same 22-40 numeric range — so those must skip this branch
     # entirely rather than being misread as a 38/40-inch waist).
+    # Upper bound capped at 36, not 40: confirmed live that thedoublef.com's
+    # women's Maison Margiela jeans/trousers report bare IT/EU dress sizes
+    # with no prefix at all (e.g. "40", "42"), which this branch was
+    # swallowing as a 40/42-inch waist - producing an inverted ordering
+    # (size "40" -> XL以上, the larger size "42" -> L, since 42 fell outside
+    # the old 22-40 window and correctly reached the dress-size bracket
+    # below while 40 didn't). No genuine waist size observed in this
+    # project's real source data exceeds 34in, so 36 leaves a clear buffer
+    # while routing every 38+ bare number to the IT/EU dress-size table
+    # instead, where it belongs.
     if (
         not had_continental_prefix
         and any(term in category for term in ("デニム", "ジーパン", "パンツ", "ショートパンツ"))
-        and 22 <= whole_size <= 40
+        and 22 <= whole_size <= 36
     ):
         for threshold, label in _WAIST_SIZE_TABLE:
             if whole_size <= threshold:
