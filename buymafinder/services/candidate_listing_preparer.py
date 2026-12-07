@@ -90,7 +90,12 @@ _PRODUCT_RULES = (
     # "RUNNER" is Loewe's own sneaker line name (e.g. "Ballet Runner 2.0
     # Leather" — confirmed live: the source name's own "Leather" word
     # matched the generic LEATHER catch-all instead, same failure mode).
-    (("SNEAKER", "TRAINER", "SNEAKS", "JUMBOLACE", "RUNNER"), "スニーカー", _w("靴・シューズ", "スニーカー"), _m("靴・ブーツ・サンダル", "スニーカー")),
+    # "TRIPLE S" is Balenciaga's own sneaker model name, with no generic
+    # shoe word at all in some source listings (confirmed live:
+    # "Triple S 2 Gradient/w" was unclassified entirely, while a sibling
+    # listing of the same model happened to also say "Sneaker" and matched
+    # fine — this model name is unambiguously always a sneaker).
+    (("SNEAKER", "TRAINER", "SNEAKS", "JUMBOLACE", "RUNNER", "TRIPLE S"), "スニーカー", _w("靴・シューズ", "スニーカー"), _m("靴・ブーツ・サンダル", "スニーカー")),
     (("SLIP-ON", "SLIP ON", "SLIPON"), "スリッポン", _w("靴・シューズ", "スリッポン"), None),
     (("RAIN BOOT",), "レインブーツ", _w("ブーツ", "レインブーツ"), _m("靴・ブーツ・サンダル", "ブーツ")),
     # "BOOTIE" is the same short-boot style as "ANKLE BOOT" (confirmed live:
@@ -235,7 +240,10 @@ _PRODUCT_RULES = (
     # "BOOTLEG" is a denim leg-cut style, same family as JEANS (confirmed
     # live: "Bootleg" alone, with no other recognized keyword, fell through
     # to the generic LEATHER catch-all).
-    (("JEANS", "BOOTLEG"), "デニム・ジーパン", _w("ボトムス", "デニム・ジーパン"), _m("パンツ・ボトムス", "デニム・ジーパン")),
+    # "JEAN" (singular, confirmed live: labelsfashion.com's "Round Fit Jean"
+    # had no other recognized keyword and was skipped) matches both "Jean"
+    # and "Jeans" via the automatic trailing-S? in the keyword regex.
+    (("JEANS", "JEAN", "BOOTLEG"), "デニム・ジーパン", _w("ボトムス", "デニム・ジーパン"), _m("パンツ・ボトムス", "デニム・ジーパン")),
     (("SHORTS",), "ショートパンツ", _w("ボトムス", "ショートパンツ"), _m("パンツ・ボトムス", "ハーフ・ショートパンツ")),
     # "SWEATPANTS"/"SWEAT BOTTOMS" route to men's dedicated スウェットパンツ
     # leaf; women's ボトムス tree has no equivalent (confirmed live), so
@@ -248,7 +256,11 @@ _PRODUCT_RULES = (
     # below) — labelsfashion.com's own Italian-style naming for Rick Owens
     # pieces uses the plural form (confirmed live: "Pantaloni - Drawstring
     # Long"/"Pantaloni - Tecuatl Track Pant" both fell through to LEATHER).
-    (("TROUSER", "PANTS", "PANTALONE", "PANTALONI"), "パンツ", _w("ボトムス", "パンツ"), _m("パンツ・ボトムス", "パンツ・ボトムスその他")),
+    # "CAPRI" (capri pants) has no other recognized pants word in some
+    # source listings (confirmed live: Balenciaga's "Jackie Capri" was
+    # unclassified entirely since it names only the cropped-length style,
+    # not "pants"/"trousers").
+    (("TROUSER", "PANTS", "PANTALONE", "PANTALONI", "CAPRI"), "パンツ", _w("ボトムス", "パンツ"), _m("パンツ・ボトムス", "パンツ・ボトムスその他")),
     # "MINISKIRT" (fused, no space) doesn't match the bare "SKIRT" word-
     # boundary regex (confirmed live: several "[Color] [Fabric] Miniskirt"
     # names had no other recognized keyword and were skipped entirely).
@@ -317,7 +329,10 @@ _PRODUCT_RULES = (
     # Stone Island's own naming convention for its knit tops (confirmed
     # live: "Crew Neck"/"T-neck" alone had no other recognized keyword and
     # fell through to the generic LEATHER catch-all).
-    (("CREW NECK", "T-NECK"), "ニット・セーター", _w("トップス", "ニット・セーター"), _m("トップス", "ニット・セーター")),
+    # "CREWNECK" (fused, no space; confirmed live: labelsfashion.com's
+    # "Layered Regular Fit Crewneck" had no other recognized keyword and
+    # was skipped) doesn't match the spaced "CREW NECK" word-boundary regex.
+    (("CREW NECK", "CREWNECK", "T-NECK"), "ニット・セーター", _w("トップス", "ニット・セーター"), _m("トップス", "ニット・セーター")),
     (("BLOUSON", "BOMBER"), "ブルゾン", _w("アウター", "ブルゾン"), _m("アウター・ジャケット", "ブルゾン")),
     (("DENIM JACKET",), "デニムジャケット", _w("アウター", "ジャケット"), _m("アウター・ジャケット", "デニムジャケット")),
     # "OVERSHIRT"/"OUTERSHIRT" must be checked before the plain SHIRT rule
@@ -359,6 +374,11 @@ _PRODUCT_RULES = (
     # category picker has a men's 帽子 > キャップ leaf identical to the
     # women's one).
     (("LOGO CAP", "BASEBALL CAP", "TRUCKER CAP"), "キャップ", _w("帽子", "キャップ"), _m("帽子", "キャップ")),
+    # Bare "CAP" (confirmed live: "Signature Green Cotton Cap"/"Ami de Cœur
+    # blue cotton denim cap" had no baseball/trucker/logo qualifier and were
+    # skipped). Checked after the more specific phrases above only for
+    # clarity; routes to the same already-confirmed キャップ leaf either way.
+    (("CAP",), "キャップ", _w("帽子", "キャップ"), _m("帽子", "キャップ")),
     (("LOGO HAT",), "ハット", _w("帽子", "ハット"), None),
     # "BEANIE" (confirmed live against BUYMA's category picker: both trees
     # have a dedicated ニットキャップ・ビーニー leaf) — a bare "Beanie" or
@@ -373,6 +393,30 @@ _PRODUCT_RULES = (
     # ソックス leaf (confirmed live); women's tree has no equivalent at all,
     # so left unmapped there rather than guessing a wrong leaf.
     (("SOCKS", "CALZINI"), "ソックス", None, _m("ファッション雑貨・小物", "靴下・ソックス")),
+    # "BODYSUIT" (confirmed live against BUYMA's category picker: neither
+    # tree has a dedicated ボディスーツ leaf — women's インナー・ルームウェア
+    # leaves are ルームウェア・パジャマ/ブラジャー/ショーツ/ブラジャー＆ショーツ/
+    # スリップ・インナー・キャミ/スパッツ・レギンス/タイツ・ソックス/その他, and
+    # women's ワンピース・オールインワン leaves are ワンピース/オールインワン・
+    # サロペット/セットアップ/その他; men's インナー・ルームウェア leaves are
+    # アンダーシャツ・インナー/トランクス/ブリーフ/ボクサーパンツ/ルームウェア・
+    # パジャマ/その他). Maison Margiela's "Nude bodysuit in stretch technical
+    # jersey" and "Brown turtleneck bodysuit" are both fitted inner base
+    # layers rather than a loose one-piece outer garment, so the インナー・
+    # ルームウェアその他 catch-all is the closer fit of the two candidates.
+    (("BODYSUIT",), "ボディスーツ", _w("インナー・ルームウェア", "インナー・ルームウェアその他"), _m("インナー・ルームウェア", "インナー・ルームウェアその他")),
+    # "LEGGING" (confirmed live: women's インナー・ルームウェア tree has a
+    # dedicated スパッツ・レギンス leaf). All leggings candidates seen so far
+    # (including Balenciaga's menswear-styled "Black Techwear leggings") are
+    # tagged as women's-target products at the source, so the men's path
+    # below is an untested fallback to the その他 catch-all, not a confirmed
+    # leaf — men's インナー・ルームウェア has no dedicated leggings leaf at all.
+    (("LEGGING",), "レギンス", _w("インナー・ルームウェア", "スパッツ・レギンス"), _m("インナー・ルームウェア", "インナー・ルームウェアその他")),
+    # "BOXERS" (confirmed live: women's インナー・ルームウェア has a ショーツ
+    # leaf, and men's インナー・ルームウェア has a dedicated ボクサーパンツ leaf
+    # — Balenciaga's "Striped Cotton Poplin Boxers" was unclassified entirely
+    # since the generic SHORT-family rules above don't cover underwear).
+    (("BOXERS",), "ボクサーパンツ", _w("インナー・ルームウェア", "ショーツ"), _m("インナー・ルームウェア", "ボクサーパンツ")),
     # "GUANTI" is Italian for gloves (confirmed live: "Guanti In Pelle -
     # Flared Gloves" had no other recognized keyword and fell through to
     # the generic LEATHER catch-all). Category path reused from the
