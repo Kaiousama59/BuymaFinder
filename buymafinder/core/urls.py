@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 
 TRACKING_PARAMETERS = {"fbclid", "gclid", "mc_cid", "mc_eid"}
@@ -20,6 +20,14 @@ def normalize_url(url: str) -> str:
         )
     )
     path = parsed.path.rstrip("/") or "/"
+    # unquote-then-quote (rather than quoting directly) avoids double-encoding
+    # a path that's already properly percent-escaped, while still fixing one
+    # that isn't (confirmed live: eleonorabonucci.com serves category links
+    # with a literal, un-encoded space in the brand slug — e.g.
+    # ".../oscar -the-collection/..." — which navigation then failed on
+    # outright, silently losing every product under that brand across the
+    # whole collection run).
+    path = quote(unquote(path), safe="/")
     return urlunsplit(("https", parsed.netloc.lower(), path, query, ""))
 
 

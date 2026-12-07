@@ -71,15 +71,15 @@ def test_builds_product_specific_settings_without_guessing_color() -> None:
     assert settings.listing_price_jpy == 30000
     assert "仕入先URL: https://eleonorabonucci.com/en/product/123" in settings.private_memo
     assert "10.33%" in settings.private_memo
-    assert "100% コットン" in settings.japanese_description
+    assert "コットン100%" in settings.japanese_description
 
 
 @pytest.mark.parametrize(
     ("name", "method", "shipping"),
     [
-        ("T-SHIRT IN COTONE", "かんたんBUYMA便【匿名配送】 - ゆうパケット", 280),
+        ("T-SHIRT IN COTONE", "かんたんBUYMA便【匿名配送】 - ゆうパケット", 300),
         ("GIACCA IN DENIM", "かんたんBUYMA便【匿名配送】 - ゆうパック 60サイズ", 800),
-        ("CABAN REVERSIBILE", "かんたんBUYMA便【匿名配送】 - ゆうパック 80サイズ", 950),
+        ("CABAN REVERSIBILE", "かんたんBUYMA便【匿名配送】 - ゆうパック 60サイズ", 800),
     ],
 )
 def test_uses_reviewed_shipping_class(name: str, method: str, shipping: int) -> None:
