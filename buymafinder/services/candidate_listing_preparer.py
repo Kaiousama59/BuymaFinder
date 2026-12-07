@@ -511,7 +511,14 @@ _COLOR_RULES = (
     # "ALABASTER" is a pale white stone tone (confirmed against product photos).
     # "CHALK" (bare, without the "-Y") is labelsfashion.com's own colorway
     # name for a Bottega Veneta tee (confirmed against product photo).
-    (("BIANCO", "WHITE", "OFF-WHITE", "OFFWHITE", "AVORIO", "IVORY", "PANNA", "EGGSHELL", "BLANC", "WHT", "CHALKY", "ALABASTER", "CHALK"), ("ホワイト", "ホワイト")),
+    # "CREAM WHITE" is a compound phrase naming an off-white shade, not a
+    # separate tan/beige hue (confirmed live: AMI Paris's own stated color
+    # "Cream white/Charcoal grey" for a striped polo was earliest-matched by
+    # the bare "CREAM" keyword in the BEIGE group below, misclassifying a
+    # grey/off-white striped item as ベージュ). Must be listed here, ahead of
+    # bare "CREAM", so the compound phrase's identical start index wins via
+    # classify_color()'s first-rule-at-that-index tie-break.
+    (("BIANCO", "WHITE", "OFF-WHITE", "OFFWHITE", "AVORIO", "IVORY", "PANNA", "EGGSHELL", "BLANC", "WHT", "CHALKY", "ALABASTER", "CHALK", "CREAM WHITE"), ("ホワイト", "ホワイト")),
     # "AVION" and "GRIS" (French for grey), and "CHARCOAL"/"SALT & PEPPER"
     # (mixed black-and-white flecked wool) are used by flannels.com brands.
     # "PEARL" is Rick Owens' signature pale dove-grey colorway name (confirmed
