@@ -240,6 +240,41 @@ def edit_buyma_draft_color(page: Page, draft_id: str, color_family: str, color_n
     logging.info("BUYMA draft %s color updated.", draft_id)
 
 
+def edit_buyma_draft_purchase_deadline(page: Page, draft_id: str, days: int = 90) -> None:
+    """Refresh only the 購入期限(日本時間) (purchase deadline) field of an already-saved BUYMA draft.
+
+    Confirmed live: a long-dormant draft (created back in August, untouched
+    since) rejected an unrelated title-only edit with a 422 — "購入期限は
+    本日から最大90日間です" (the purchase deadline must be within 90 days of
+    today) — because its stored deadline, set relative to its original
+    creation date, is now stale relative to today. Any edit to an old-enough
+    draft needs this refreshed first, before other field edits can succeed.
+    Same rationale and safety approach as edit_buyma_draft_title().
+    """
+    page.goto(f"https://www.buyma.com/my/sell/{draft_id}/edit", wait_until="networkidle", timeout=60_000)
+    assert_safe_buyma_draft_edit_page(page, draft_id)
+    page.get_by_text("購入期限(日本時間)", exact=True).first.wait_for(state="visible", timeout=20_000)
+    _dismiss_blocking_overlays(page)
+    _fill_purchase_deadline(page, days)
+    assert_safe_buyma_draft_edit_page(page, draft_id)
+    button = _find_save_button(page)
+    with page.expect_response(
+        lambda response: response.url.endswith(f"/rorapi/sell/products/{draft_id}") and response.request.method == "PUT",
+        timeout=20_000,
+    ) as response_info:
+        button.first.click()
+    response = response_info.value
+    if not response.ok:
+        try:
+            body = response.text()
+        except Exception:
+            body = "<unreadable response body>"
+        raise BuymaDraftError(f"BUYMA rejected the purchase-deadline update for draft {draft_id} ({response.status}): {body}")
+    page.wait_for_timeout(500)
+    assert_safe_buyma_draft_edit_page(page, draft_id)
+    logging.info("BUYMA draft %s purchase deadline refreshed.", draft_id)
+
+
 def publish_buyma_draft(page: Page, draft_id: str) -> None:
     """Publish an already-saved BUYMA draft, making it a live, public, purchasable listing.
 
