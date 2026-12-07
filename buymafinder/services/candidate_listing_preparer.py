@@ -315,7 +315,11 @@ _PRODUCT_RULES = (
     # Coat - Sail Biker Coat" in plain polyester (no leather at all) was
     # misclassified as a leather jacket purely because "Biker" was checked
     # before the product's own explicit, repeated "Coat" naming.
-    (("TRENCH",), "トレンチコート", _w("アウター", "トレンチコート"), _m("アウター・ジャケット", "トレンチコート")),
+    # "TRENCHCOAT" (fused, no space) doesn't match the bare "TRENCH" keyword
+    # below due to the trailing (?![A-Za-z]) boundary check (confirmed live:
+    # labelsfashion.com's own "Double Breasted Trenchcoat" name fell through
+    # entirely to unclassified).
+    (("TRENCH", "TRENCHCOAT"), "トレンチコート", _w("アウター", "トレンチコート"), _m("アウター・ジャケット", "トレンチコート")),
     (("CABAN", "COAT", "PARKA"), "コート", _w("アウター", "コート"), _m("アウター・ジャケット", "ピーコート")),
     (("SHEARLING",), "ムートンコート", _w("アウター", "ムートン・ファーコート"), _m("アウター・ジャケット", "アウターその他")),
     (("PIUMINO SMANICATO", "GILET", "PUFFER VEST"), "ダウンベスト", _w("アウター", "ダウンベスト"), _m("アウター・ジャケット", "ダウンベスト")),
@@ -361,7 +365,12 @@ _PRODUCT_RULES = (
     # "SPORTSJACKET" (fused, no space) doesn't match the bare "JACKET" word-
     # boundary regex (confirmed live: fell through to the generic LEATHER
     # catch-all since the source name had no other recognized keyword).
-    (("GIACCA", "JACKET", "JKT", "SPORTSJACKET"), "ジャケット", _w("アウター", "ジャケット"), _m("アウター・ジャケット", "ジャケットその他")),
+    # "OUTERWEAR" is a generic synonym with no garment-type word of its own
+    # (confirmed live: labelsfashion.com's "Workwear Cocoon Outerwear" had no
+    # other recognized keyword in the name, and its own description opens
+    # "Jackets with an oversized silhouette..." confirming this is a jacket,
+    # not a coat).
+    (("GIACCA", "JACKET", "JKT", "SPORTSJACKET", "OUTERWEAR"), "ジャケット", _w("アウター", "ジャケット"), _m("アウター・ジャケット", "ジャケットその他")),
     (("COSTUME INTERO",), "ワンピース水着", _w("水着・ビーチグッズ", "ワンピース水着"), None),
     # "BOXER SWIMMER" (confirmed live: "Knitted Briefs Boxer Swimmer" had no
     # other recognized keyword and fell through to the generic LEATHER
