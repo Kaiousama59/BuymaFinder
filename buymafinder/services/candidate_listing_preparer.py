@@ -1051,7 +1051,12 @@ def classify_product(
     # fit... designed for both function and fashion, making it a versatile
     # outerwear choice" — confirmed against the product photo to be worn as
     # an open overcoat/anorak layered on top of a shirt and tie, not a dress.
-    if description and re.search(r"\bCOAT WITH\b", description, re.IGNORECASE):
+    # Skipped when the name itself already names a more specific coat
+    # sub-type (confirmed live: labelsfashion.com's "Double Breasted
+    # Trenchcoat" has "Coat with a timeless trench design..." in its own
+    # description, which this check would otherwise downgrade from the
+    # already-correct, more specific トレンチコート to the generic コート).
+    if description and re.search(r"\bCOAT WITH\b", description, re.IGNORECASE) and "TRENCH" not in normalized:
         target_path = _m("アウター・ジャケット", "ピーコート") if is_men else _w("アウター", "コート")
         return "コート", target_path
     # Same failure mode again: labelsfashion.com named a product
