@@ -281,12 +281,24 @@ def publish_buyma_draft(page: Page, draft_id: str) -> None:
         except Exception:
             body = "<unreadable response body>"
         raise BuymaDraftError(f"BUYMA rejected publishing draft {draft_id} ({response.status}): {body}")
-    page.wait_for_timeout(1000)
-    if "出品完了" not in page.locator("body").inner_text():
-        raise BuymaDraftError(
-            f"Publish PUT for draft {draft_id} succeeded but the confirmation page didn't show 出品完了; "
-            f"current URL: {page.url}"
+    # The client-side navigation to the 出品完了 confirmation page happens
+    # after the PUT resolves, not atomically with it — confirmed live: a
+    # fixed 1-second sleep before checking the body text raced the
+    # navigation and raised a false failure here even though the publish
+    # itself had already succeeded (verified separately via the item's own
+    # 公開日 timestamp on its BUYMA listing page). Poll for either the
+    # confirmation text or the /my/sell/completed URL instead of a single
+    # timed snapshot.
+    try:
+        page.wait_for_function(
+            "() => document.body.innerText.includes('出品完了') || location.pathname.includes('/my/sell/completed')",
+            timeout=15_000,
         )
+    except PlaywrightTimeoutError:
+        raise BuymaDraftError(
+            f"Publish PUT for draft {draft_id} succeeded but the confirmation page didn't appear within 15s; "
+            f"current URL: {page.url}"
+        ) from None
     logging.info("BUYMA draft %s published.", draft_id)
 
 
