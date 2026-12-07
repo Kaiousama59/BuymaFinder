@@ -240,6 +240,56 @@ def edit_buyma_draft_color(page: Page, draft_id: str, color_family: str, color_n
     logging.info("BUYMA draft %s color updated.", draft_id)
 
 
+def publish_buyma_draft(page: Page, draft_id: str) -> None:
+    """Publish an already-saved BUYMA draft, making it a live, public, purchasable listing.
+
+    This is a fundamentally different, much higher-stakes action than every
+    other edit_buyma_draft_*() function in this module: those only ever
+    touch one field of a draft and re-save it as a draft. This instead
+    completes BUYMA's own two-step publish flow — click "入力内容を確認する"
+    (reveals a confirmation section in place, no navigation) then
+    "注意事項に同意して公開する" (confirmed live: this exact label is BUYMA's
+    real publish action; see the _SAVE_BUTTON_NAMES comment above for the
+    cautionary precedent of a different, similarly-worded button that turned
+    out to publish instead of save) — which moves the item out of 下書き
+    into 出品中 (subject to BUYMA's own review, confirmed live to redirect to
+    /my/sell/completed?completed_page=unpublished with "出品完了/出品が完了
+    しました" while the listing awaits BUYMA staff review before it becomes
+    publicly searchable, per the page's own stated up-to-4-business-day
+    estimate). There is no "undo" button for this in this codebase — once
+    called, the item is live. Callers must only invoke this with explicit,
+    deliberate intent (never as part of a routine batch-fill or field-edit
+    path), and should verify a package is complete and correct beforehand.
+    """
+    page.goto(f"https://www.buyma.com/my/sell/{draft_id}/edit", wait_until="networkidle", timeout=60_000)
+    assert_safe_buyma_draft_edit_page(page, draft_id)
+    _dismiss_blocking_overlays(page)
+    confirm_button = page.get_by_text("入力内容を確認する", exact=True).first
+    confirm_button.wait_for(state="visible", timeout=20_000)
+    confirm_button.click()
+    publish_button = page.get_by_text("注意事項に同意して公開する", exact=True).first
+    publish_button.wait_for(state="visible", timeout=20_000)
+    with page.expect_response(
+        lambda response: response.url.endswith(f"/rorapi/sell/products/{draft_id}") and response.request.method == "PUT",
+        timeout=20_000,
+    ) as response_info:
+        publish_button.click()
+    response = response_info.value
+    if not response.ok:
+        try:
+            body = response.text()
+        except Exception:
+            body = "<unreadable response body>"
+        raise BuymaDraftError(f"BUYMA rejected publishing draft {draft_id} ({response.status}): {body}")
+    page.wait_for_timeout(1000)
+    if "出品完了" not in page.locator("body").inner_text():
+        raise BuymaDraftError(
+            f"Publish PUT for draft {draft_id} succeeded but the confirmation page didn't show 出品完了; "
+            f"current URL: {page.url}"
+        )
+    logging.info("BUYMA draft %s published.", draft_id)
+
+
 def edit_buyma_draft_images(page: Page, draft_id: str, image_paths: list[str], *, remove_existing: bool = False) -> None:
     """Add images to an already-saved BUYMA draft, optionally clearing existing ones first.
 
